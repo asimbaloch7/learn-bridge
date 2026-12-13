@@ -1,0 +1,1 @@
+{"expo":{"name":"LearnBridge","slug":"learnbridge","version":"1.0.0","orientation":"default","userInterfaceStyle":"light","platforms":["android"],"android":{"package":"com.balochcoder.learnbridge","allowBackup":false},"plugins":["expo-sqlite"]}}
