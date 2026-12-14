@@ -1,4 +1,5 @@
 import type { Concept, Localized, Phase, Question } from './types';
+import { extraConcepts, extraQuestions } from './extraCurriculum';
 export const tr = (en: string, ur: string): Localized => ({ en, ur });
 const cpp = 'https://en.cppreference.com/w/cpp/language/';
 export const concepts: readonly Concept[] = [
@@ -7,6 +8,7 @@ export const concepts: readonly Concept[] = [
   { id: 'pointers', title: tr('Memory and pointers','میموری اور پوائنٹرز'), prerequisites: ['values'], lesson: tr('A pointer stores an address. &x obtains the address of x; *p accesses the object at the address in p. Assigning through *p changes that object, not the pointer address.','پوائنٹر ایک ایڈریس رکھتا ہے۔ &x سے x کا ایڈریس ملتا ہے اور *p اس ایڈریس پر موجود آبجیکٹ تک رسائی دیتا ہے۔ *p کو ویلیو دینے سے اصل آبجیکٹ بدلتا ہے، ایڈریس نہیں۔'), code: 'int x = 10;\nint* p = &x;\n*p = 20;\n// x = 20', source: cpp+'pointer' },
   { id: 'arrays', title: tr('Arrays and indexing','ایریز اور انڈیکسنگ'), prerequisites: ['values','functions'], lesson: tr('An array of n elements has valid indices from 0 through n-1. A loop with i < n visits all n elements. An out-of-bounds access is undefined behavior in C++.','n عناصر والی ایرے کے درست انڈیکس 0 سے n-1 تک ہیں۔ i < n والا لوپ تمام عناصر دیکھتا ہے۔ C++ میں حد سے باہر رسائی غیر متعین رویہ ہے۔'), code: 'int a[3] = {2,4,6};\nfor (int i=0; i<3; ++i)\n  a[i] += 1;\n// {3,5,7}', source: cpp+'array' },
   { id: 'lists', title: tr('Linked lists','لنکڈ لسٹس'), prerequisites: ['pointers','functions'], lesson: tr('A singly linked list contains data nodes and next pointers. Start at head, visit the current node, then follow next. nullptr marks the end and is not a data node.','سنگلی لنکڈ لسٹ میں ڈیٹا نوڈ اور next پوائنٹر ہوتا ہے۔ head سے شروع کریں، موجودہ نوڈ دیکھیں، پھر next پر جائیں۔ nullptr اختتام ہے، ڈیٹا نوڈ نہیں۔'), code: 'struct Node { int data; Node* next; };\nfor (Node* p = head; p != nullptr; p = p->next)\n  visit(p->data);', source: 'https://opendsa.org/' },
+  ...extraConcepts,
 ];
 const number = (n: number) => tr(String(n), String(n));
 const unknown = tr('I am not sure','مجھے یقین نہیں');
@@ -43,4 +45,4 @@ variants.forEach(([phase, a, b, count, nodes], i) => {
   add(`arrays-${i}`, 'arrays', phase, `int a[3] = {${a}, ${b}, ${a+b}};`, tr('What is a[0]?','a[0] کی ویلیو کیا ہے؟'), opts(a,b), order, indexReason, reasons(indexReason,indexWrong), reasonKey);
   add(`lists-${i}`, 'lists', phase, 'head → '+Array.from({length:nodes},(_,j)=>`[${a+j}]`).join(' → ')+' → nullptr', tr('How many data nodes are visited?','کتنے ڈیٹا نوڈ دیکھے جائیں گے؟'), opts(nodes,nodes+1), order, nextReason, reasons(nextReason,nextWrong), reasonKey);
 });
-export const questions: readonly Question[] = qs;
+export const questions: readonly Question[] = [...qs, ...extraQuestions];
