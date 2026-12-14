@@ -17,7 +17,7 @@ npm run bundle:android
 npx expo start --go
 ```
 
-Use an SDK 55 compatible Expo Go Android client from https://expo.dev/go, or build an APK via EAS (`npx eas-cli@latest login`, `npx eas-cli@latest build:configure`, `npx eas-cli@latest build --platform android --profile preview`). No APK is included. Keep phone and computer on the same network for Expo Go. Dependency lockfile and native checks are pending; generate and review the lockfile after installing.
+Use an SDK 55 compatible Expo Go Android client from https://expo.dev/go, or build an APK via EAS (`npx eas-cli@latest login`, `npx eas-cli@latest build:configure`, `npx eas-cli@latest build --platform android --profile preview`). No APK is included. Keep phone and computer on the same network for Expo Go. The Phase 2 revision passed CI; verify the newest revision before release. Generate and review the dependency lockfile after installing.
 
 ## Features and architecture
 
@@ -41,3 +41,7 @@ Diagnostic success alone never awards demonstrated status. Independent practice 
 ## Phase 2
 
 Stacks, queues and recursion include separate diagnostic, practice and review questions, English/Urdu lessons and interactive labs. Search available on Home and Knowledge Map. Assessment history filters saved sessions and shows concept-level scores; independent accuracy uses all practice/review answers, separately from diagnostics. Existing SQLite schema is unchanged. Educational content is authored and still requires expert validation.
+
+## Version 1.0.1: visible features and device launch
+
+Home has direct links to the three new topics; Labs is a dedicated tab with all five interactive simulators. Topics retains the searchable knowledge map. The app version is visible in the header. For clean Metro startup, SDK matching, LAN, tunnel, USB and APK instructions, see [Android device testing](docs/ANDROID.md). Existing SQLite data is retained.

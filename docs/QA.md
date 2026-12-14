@@ -17,3 +17,11 @@ Known limitations: small repeated bank, provisional learning rules, no cloud acc
 - Search in English/Urdu, clear a query, and check an empty result.
 - Complete a new topic assessment, reopen the app, filter history and inspect concept results. Compare accuracy against actual saved independent answers.
 - Verify earlier concept evidence and review dates remain unchanged after updating.
+
+## 1.0.1 visibility and startup acceptance
+
+- Header displays v1.0.1 on onboarding and after opening the dashboard.
+- Home shows the three new topic shortcuts before the daily recommendation, and each opens the corresponding lesson and practice.
+- Labs tab directly opens each of the five interactive simulators without a diagnostic; Android Back returns to Labs. Topics tab still contains all eight concepts, searchable in both languages.
+- Reopen with existing learning records and confirm review dates and profile survive; storage startup errors show Retry instead of requiring data deletion.
+- Verify phone launch with matching Expo Go via LAN or USB; test tunnel independently if needed. CI verifies source and bundle, not physical device connectivity.
