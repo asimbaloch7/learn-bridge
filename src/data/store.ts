@@ -1,4 +1,5 @@
 import { evaluate, updateEvidence } from '../domain/engine';
+import { validateBackup, type LearningBackup } from '../domain/backup';
 import type { Attempt, Evidence, Language, Phase, Profile, Response } from '../domain/types';
 export type Param = string | number | null;
 export interface QueryConnection {
@@ -59,5 +60,37 @@ export class LearningStore {
     });
     return results;
   }
+  async exportBackup(): Promise<LearningBackup> {
+    let backup: LearningBackup | undefined;
+    await this.db.withExclusiveTransactionAsync(async txn => {
+      const profile = await txn.getFirstAsync<Profile>('SELECT name, language FROM profile WHERE id=1');
+      if (!profile) throw new Error('Create your learning profile first');
+      const rows = await txn.getAllAsync<AttemptRow>('SELECT * FROM attempts ORDER BY id');
+      const checked = validateBackup({ schemaVersion: 1, profile, attempts: rows.map(row => ({
+        id: row.id, phase: row.phase, targetId: row.target_id, createdAt: row.created_at,
+        responses: JSON.parse(row.responses),
+      })) });
+      backup = { schemaVersion: 1, profile: checked.profile, attempts: checked.attempts };
+    });
+    if (!backup) throw new Error('Backup could not be created');
+    return backup;
+  }
+
+  async restoreBackup(value: unknown): Promise<void> {
+    const backup = validateBackup(value);
+    await this.db.withExclusiveTransactionAsync(async txn => {
+      await txn.execAsync('DELETE FROM attempts; DELETE FROM evidence; DELETE FROM profile;');
+      await txn.runAsync('INSERT INTO profile(id,name,language) VALUES(1,?,?)', backup.profile.name, backup.profile.language);
+      for (const attempt of backup.attempts) {
+        await txn.runAsync('INSERT INTO attempts(id,phase,target_id,created_at,evaluations,responses) VALUES(?,?,?,?,?,?)',
+          attempt.id, attempt.phase, attempt.targetId, attempt.createdAt, JSON.stringify(attempt.evaluations), JSON.stringify(attempt.responses));
+      }
+      for (const item of backup.evidence) {
+        await txn.runAsync('INSERT INTO evidence(concept_id,status,review_level,due_at) VALUES(?,?,?,?)',
+          item.conceptId,item.status,item.reviewLevel,item.dueAt);
+      }
+    });
+  }
+
   async reset() { await this.db.withExclusiveTransactionAsync(async txn=>{await txn.execAsync('DELETE FROM attempts; DELETE FROM evidence; DELETE FROM profile;');}); }
 }
