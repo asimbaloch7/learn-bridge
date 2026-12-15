@@ -21,7 +21,7 @@ grant select on public.learning_backups to authenticated;
 create policy "Students read own backup" on public.learning_backups
   for select to authenticated using ((select auth.uid()) = user_id);
 
--- No caller-supplied user_id. All writes are scoped to the authenticated UID.
+-- Writes derive ownership from auth.uid(); expected user only guards session changes.
 -- Compare-and-swap: a stale device cannot overwrite a more recent revision.
 create function public.save_learning_backup(p_payload jsonb, p_expected_revision uuid, p_expected_user uuid)
 returns uuid

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 import { CloudBackupStore, type CloudAccount, type CloudBackup } from '../data/cloudBackup';
 import type { LearningStore } from '../data/store';
@@ -11,12 +11,13 @@ import { copy } from '../ui/strings';
 type Pending = { kind: 'save'; remote: CloudBackup | null; payload: LearningBackup }
   | { kind: 'restore' | 'delete'; remote: CloudBackup };
 
-export function CloudPanel({ account, store, language, hasProfile, onRestore }: {
+export function CloudPanel({ account, store, language, hasProfile, onRestore, onLockChange }: {
   account: CloudAccount;
   store: LearningStore;
   language: Language;
   hasProfile: boolean;
   onRestore: () => Promise<void>;
+  onLockChange: (locked: boolean) => void;
 }) {
   const t = copy(language);
   const [busy,setBusy] = useState(false);
@@ -28,7 +29,7 @@ export function CloudPanel({ account, store, language, hasProfile, onRestore }: 
 
   async function run(work: () => Promise<void>) {
     if (lock.current) return;
-    lock.current = true; setBusy(true); setNotice('');
+    lock.current = true; onLockChange(true); setBusy(true); setNotice('');
     try { await work(); }
     catch { setPending(null); setNotice(t('Operation failed. Check your connection or reload the cloud backup. No local data is removed by a failed restore.', 'عمل ناکام ہوا۔ انٹرنیٹ چیک کریں یا کلاؤڈ بیک اپ دوبارہ لوڈ کریں۔ ناکام بحالی مقامی ڈیٹا حذف نہیں کرتی۔')); }
     finally { lock.current = false; setBusy(false); }
@@ -60,6 +61,7 @@ export function CloudPanel({ account, store, language, hasProfile, onRestore }: 
     setPending(null);
   });
   const unavailable = busy || pending !== null;
+  useEffect(() => { onLockChange(unavailable); return () => onLockChange(false); }, [unavailable, onLockChange]);
   return <Card>
     <Text style={S.eyebrow}>{t('YOUR ACCOUNT','آپ کا اکاؤنٹ')}</Text>
     <Text style={S.h3}>{account.email || t('Signed in','سائن ان')}</Text>
