@@ -2,7 +2,7 @@
   "expo": {
     "name": "LearnBridge",
     "slug": "learnbridge",
-    "version": "1.0.1",
+    "version": "1.1.0",
     "orientation": "default",
     "userInterfaceStyle": "light",
     "platforms": [
@@ -13,7 +13,8 @@
       "allowBackup": false
     },
     "plugins": [
-      "expo-sqlite"
+      "expo-sqlite",
+      "expo-secure-store"
     ]
   }
 }

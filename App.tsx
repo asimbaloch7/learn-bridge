@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import appConfig from './app.json';
+import { AccountGate } from './src/features/AccountGate';
+import { CloudPanel } from './src/features/CloudPanel';
+import { cloudClient } from './src/data/cloudClient';
+import type { CloudAccount } from './src/data/cloudBackup';
+import { accountDatabaseName } from './src/domain/backup';
 import { LabLibrary } from './src/features/Explore';
 import { ActivityIndicator, Alert, BackHandler, Linking, Pressable, ScrollView, StatusBar, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
@@ -19,15 +24,16 @@ type Screen={kind:'tab';tab:Tab}|{kind:'assessment';target:string;phase:Phase;or
 const home:Screen={kind:'tab',tab:'home'};
 const labs:Screen={kind:'tab',tab:'labs'};
 const init=(db:SQLiteDatabase)=>migrate(db);
-function AppContent(){
+function AppContent({account,openSignIn}:{account:CloudAccount|null;openSignIn:()=>void}){
   const db=useSQLiteContext(), store=useMemo(()=>new LearningStore(db),[db]);
   const [profile,setProfile]=useState<StudentProfile|null>(null),[evidence,setEvidence]=useState<Evidence[]>([]),[attempts,setAttempts]=useState<Attempt[]>([]),[loading,setLoading]=useState(true),[loadError,setLoadError]=useState(false),[screen,setScreen]=useState<Screen>(home),[saving,setSaving]=useState(false),[original,setOriginal]=useState('');
+  const [cloudLocked,setCloudLocked]=useState(false);
   const scroll=useRef<ScrollView>(null), savingRef=useRef(false);
   const refresh=useCallback(async()=>{const [p,e,a]=await Promise.all([store.profile(),store.evidence(),store.attempts()]);setProfile(p);setEvidence(e);setAttempts(a);},[store]);
   const load=useCallback(async()=>{setLoading(true);setLoadError(false);try{await refresh();}catch{setLoadError(true);}finally{setLoading(false);}},[refresh]);
   useEffect(()=>{void load();},[load]);
   useEffect(()=>{scroll.current?.scrollTo({y:0,animated:false});},[screen]);
-  useEffect(()=>{const sub=BackHandler.addEventListener('hardwareBackPress',()=>{if(savingRef.current)return true;if(screen.kind==='tab'&&screen.tab==='home')return false;setScreen(screen.kind==='assessment'?{kind:'tab',tab:screen.origin}:screen.kind==='lab'?labs:home);return true;});return()=>sub.remove();},[screen]);
+  useEffect(()=>{const sub=BackHandler.addEventListener('hardwareBackPress',()=>{if(savingRef.current||cloudLocked)return true;if(screen.kind==='tab'&&screen.tab==='home')return false;setScreen(screen.kind==='assessment'?{kind:'tab',tab:screen.origin}:screen.kind==='lab'?labs:home);return true;});return()=>sub.remove();},[screen,cloudLocked]);
   const language=profile?.language??'en', t=copy(language);
   const start=(target:string,phase:Phase='diagnostic',origin:Tab='home')=>{if(phase==='diagnostic')setOriginal(target);else if(phase==='review')setOriginal('');setScreen({kind:'assessment',target,phase,origin});};
   const lesson=(target:string,goal=target)=>{setOriginal(goal);setScreen({kind:'lesson',target,original:goal});};
@@ -35,8 +41,9 @@ function AppContent(){
   async function saveProfile(name:string,lang:Language){await store.saveProfile(name,lang);await refresh();setScreen(home);}
   const reset=()=>Alert.alert(t('Delete all local data?','تمام مقامی ڈیٹا حذف کریں؟'),t('This cannot be undone.','یہ عمل واپس نہیں ہو سکتا۔'),[{text:t('Cancel','منسوخ'),style:'cancel'},{text:t('Delete','حذف کریں'),style:'destructive',onPress:()=>{void (async()=>{try{await store.reset();await refresh();setScreen(home);}catch{Alert.alert(t('Could not delete data','ڈیٹا حذف نہیں ہوا'));}})();}}]);
   if(loading||loadError)return <SafeAreaView style={[S.root,S.center]}>{loading?<ActivityIndicator color={C.primary}/>:<><Text style={S.body}>Could not load learning records.</Text><Button label="Retry" onPress={()=>{void load();}}/></>}</SafeAreaView>;
+  const accountPanel=account?<CloudPanel account={account} store={store} language={language} hasProfile={!!profile} onLockChange={setCloudLocked} onRestore={async()=>{await load();setScreen(home);}}/>:<Card><Text style={S.h3}>{t('Guest learning','مہمان کی تعلیم')}</Text><Text style={S.muted}>{cloudClient?t('Guest records are separate. Sign in to use your private account and cloud backup.','مہمان ریکارڈ الگ ہیں۔ نجی اکاؤنٹ اور بیک اپ کے لیے سائن ان کریں۔'):t('Cloud services are not configured. Learning is local only.','کلاؤڈ سروسز ترتیب نہیں دی گئیں۔ تعلیم مقامی ہے۔')}</Text>{cloudClient&&<Button label={t('Sign in or register','سائن ان یا رجسٹر')} onPress={openSignIn}/>}</Card>;
   let body;
-  if(!profile)body=<Profile profile={null} onSave={saveProfile}/>;
+  if(!profile)body=<>{accountPanel}<Profile profile={null} onSave={saveProfile} cloud={!!account} disabled={cloudLocked}/></>;
   else if(screen.kind==='assessment')body=<Assessment key={`${screen.target}-${screen.phase}`} target={screen.target} phase={screen.phase} language={language} onFinish={finish} onCancel={()=>setScreen({kind:'tab',tab:screen.origin})}/>;
   else if(screen.kind==='lab'){
     const c=conceptById(screen.target);
@@ -52,11 +59,11 @@ function AppContent(){
   else if(screen.tab==='map')body=<KnowledgeMap language={language} evidence={evidence} onStart={id=>start(id,'diagnostic','map')} onLesson={id=>lesson(id)}/>;
   else if(screen.tab==='labs')body=<LabLibrary language={language} onLab={id=>setScreen({kind:'lab',target:id})} onLesson={id=>lesson(id)}/>;
   else if(screen.tab==='review')body=<Reviews language={language} evidence={evidence} onStart={id=>start(id,'review','review')}/>;
-  else body=<Profile profile={profile} onSave={saveProfile} onReset={reset}/>;
+  else body=<>{accountPanel}<Profile profile={profile} onSave={saveProfile} onReset={reset} cloud={!!account} disabled={cloudLocked}/></>;
   const tabs: {id:Tab;label:string;icon:string}[]=[{id:'home',label:t('Home','ہوم'),icon:'⌂'},{id:'map',label:t('Topics','موضوعات'),icon:'◇'},{id:'labs',label:t('Labs','مشقیں'),icon:'▤'},{id:'review',label:t('Review','جائزہ'),icon:'◷'},{id:'profile',label:t('You','آپ'),icon:'○'}];
-  return <SafeAreaView style={S.root}><StatusBar barStyle="dark-content"/><View style={{paddingHorizontal:20,paddingTop:12,paddingBottom:4}}><View style={S.row}><View style={S.brandMark}><Text style={{color:C.white,fontSize:22,fontWeight:'800'}}>L</Text></View><View style={{flex:1}}><Text style={S.brand}>LearnBridge</Text><Text testID="release-version" style={S.small}>v{appConfig.expo.version}</Text></View></View></View><ScrollView ref={scroll} keyboardShouldPersistTaps="handled" contentContainerStyle={S.content}>{body}</ScrollView>{profile&&screen.kind==='tab'&&<View style={S.nav}>{tabs.map(tab=><Pressable key={tab.id} accessibilityRole="tab" accessibilityState={{selected:screen.tab===tab.id,disabled:saving}} disabled={saving} onPress={()=>setScreen({kind:'tab',tab:tab.id})} style={[S.navItem,screen.tab===tab.id&&S.navSelected]}><Text style={{fontSize:23,color:screen.tab===tab.id?C.primary:C.muted}}>{tab.icon}</Text><Text style={S.small}>{tab.label}</Text></Pressable>)}</View>}</SafeAreaView>;
+  return <SafeAreaView style={S.root}><StatusBar barStyle="dark-content"/><View style={{paddingHorizontal:20,paddingTop:12,paddingBottom:4}}><View style={S.row}><View style={S.brandMark}><Text style={{color:C.white,fontSize:22,fontWeight:'800'}}>L</Text></View><View style={{flex:1}}><Text style={S.brand}>LearnBridge</Text><Text testID="release-version" style={S.small}>v{appConfig.expo.version}</Text></View></View></View><ScrollView ref={scroll} keyboardShouldPersistTaps="handled" contentContainerStyle={S.content}>{body}</ScrollView>{profile&&screen.kind==='tab'&&<View style={S.nav}>{tabs.map(tab=><Pressable key={tab.id} accessibilityRole="tab" accessibilityState={{selected:screen.tab===tab.id,disabled:saving||cloudLocked}} disabled={saving||cloudLocked} onPress={()=>setScreen({kind:'tab',tab:tab.id})} style={[S.navItem,screen.tab===tab.id&&S.navSelected]}><Text style={{fontSize:23,color:screen.tab===tab.id?C.primary:C.muted}}>{tab.icon}</Text><Text style={S.small}>{tab.label}</Text></Pressable>)}</View>}</SafeAreaView>;
 }
-export default function App(){
+function LearningRoot({account,openSignIn}:{account:CloudAccount|null;openSignIn:()=>void}){
   const [storageError,setStorageError]=useState(false);
   const [attempt,setAttempt]=useState(0);
   const onStorageError=useCallback((error:Error)=>{
@@ -64,5 +71,7 @@ export default function App(){
     setStorageError(true);
   },[]);
   const retry=()=>{setStorageError(false);setAttempt(value=>value+1);};
-  return <SafeAreaProvider>{storageError ? <SafeAreaView style={[S.root,S.center]}><Heading title="Could not open learning records" subtitle="Retry opening local storage. Your learning data has not been deleted."/><Button label="Retry" onPress={retry}/></SafeAreaView> : <SQLiteProvider key={attempt} databaseName="learnbridge.db" onInit={init} onError={onStorageError}><AppContent/></SQLiteProvider>}</SafeAreaProvider>;
+  return <>{storageError ? <SafeAreaView style={[S.root,S.center]}><Heading title="Could not open learning records" subtitle="Retry opening local storage. Your learning data has not been deleted."/><Button label="Retry" onPress={retry}/></SafeAreaView> : <SQLiteProvider key={attempt} databaseName={accountDatabaseName(account?.uid??null)} onInit={init} onError={onStorageError}><AppContent account={account} openSignIn={openSignIn}/></SQLiteProvider>}</>;
 }
+
+export default function App(){return <SafeAreaProvider><AccountGate>{(account,openSignIn)=><LearningRoot key={account?.uid??'guest'} account={account} openSignIn={openSignIn}/>}</AccountGate></SafeAreaProvider>;}

@@ -25,3 +25,7 @@ Known limitations: small repeated bank, provisional learning rules, no cloud acc
 - Labs tab directly opens each of the five interactive simulators without a diagnostic; Android Back returns to Labs. Topics tab still contains all eight concepts, searchable in both languages.
 - Reopen with existing learning records and confirm review dates and profile survive; storage startup errors show Retry instead of requiring data deletion.
 - Verify phone launch with matching Expo Go via LAN or USB; test tunnel independently if needed. CI verifies source and bundle, not physical device connectivity.
+
+## Cloud foundation
+
+See [cloud staging acceptance](CLOUD_SETUP.md). Backup domain and SQLite tests are included; cloud auth, actual PostgreSQL policy enforcement and Android session persistence require a configured staging project. No secrets in CI.
