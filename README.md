@@ -45,3 +45,7 @@ Stacks, queues and recursion include separate diagnostic, practice and review qu
 ## Version 1.0.1: visible features and device launch
 
 Home has direct links to the three new topics; Labs is a dedicated tab with all five interactive simulators. Topics retains the searchable knowledge map. The app version is visible in the header. For clean Metro startup, SDK matching, LAN, tunnel, USB and APK instructions, see [Android device testing](docs/ANDROID.md). Existing SQLite data is retained.
+
+## Cloud foundation (1.1.0)
+
+Real passwordless email accounts and opt-in PostgreSQL backups. Configure a Supabase staging project using [cloud setup](docs/CLOUD_SETUP.md). Guest mode and local SQLite learning remain available. Automatic multi-device synchronization, account deletion, production deployment and live integration testing are not complete. Do not merge or release before staging acceptance.
